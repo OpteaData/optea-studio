@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Blocks commits that would publish private material. Installed by scripts/setup.sh (core.hooksPath).
+exec python3 "$(git rev-parse --show-toplevel)/scripts/guard.py" --staged

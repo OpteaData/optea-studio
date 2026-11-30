@@ -1,0 +1,7 @@
+En una semana, el transporte pasó del quinto al primer tema en los medios locales de Ciudad Ejemplo. 🚆
+
+Las menciones por hora de programa se multiplicaron por cuatro (0,6 → 2,5), con el pico el miércoles del paro de trenes.
+
+Ejemplo ilustrativo con datos inventados, hecho con optea-studio.
+
+#AnálisisDeMedios #Datos #Optea

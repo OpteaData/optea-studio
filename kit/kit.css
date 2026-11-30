@@ -1,0 +1,38 @@
+/* Optea reels — shared look (graphic-identity manual: ink landing surface, Montserrat display, Geist product). */
+@font-face { font-family: "Geist"; font-weight: 400; src: url("fonts/geist-400.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-weight: 500; src: url("fonts/geist-500.woff2") format("woff2"); }
+@font-face { font-family: "Geist"; font-weight: 600; src: url("fonts/geist-600.woff2") format("woff2"); }
+@font-face { font-family: "Geist Mono"; font-weight: 500; src: url("fonts/geist-mono-500.woff2") format("woff2"); }
+/* Montserrat ships with the kit (SIL OFL 1.1) so a render looks the same on any machine. */
+@font-face { font-family: "Montserrat"; font-weight: 400; src: url("fonts/Montserrat-Regular.ttf") format("truetype"); }
+@font-face { font-family: "Montserrat"; font-weight: 500; src: url("fonts/Montserrat-Medium.ttf") format("truetype"); }
+@font-face { font-family: "Montserrat"; font-weight: 600; src: url("fonts/Montserrat-SemiBold.ttf") format("truetype"); }
+@font-face { font-family: "Montserrat"; font-weight: 700; src: url("fonts/Montserrat-Bold.ttf") format("truetype"); }
+@font-face { font-family: "Montserrat"; font-weight: 800; src: url("fonts/Montserrat-ExtraBold.ttf") format("truetype"); }
+@font-face { font-family: "Montserrat"; font-weight: 900; src: url("fonts/Montserrat-Black.ttf") format("truetype"); }
+:root {
+  --ink:#0B1B33; --ink2:#132A4D; --ink3:#1B3964; --blue:#0B5CD5; --blue400:#2F74E3; --blue300:#6EA8F7; --green:#34C25A; --greenm:#28A745;
+  --violet:#7C3AED; --amber:#D97706; --teal:#0891B2; --rose:#E11D48; --red:#DC2626;
+  --t1:#171717; --t2:#525252; --t3:#737373; --line:#E5E7EB; --soft:#F7F9FC; --mist:#C9D6EA;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); }
+#stage { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: var(--ink); color: #fff; font-family: "Geist", system-ui, sans-serif; }
+.scene { position: absolute; inset: 0; }
+.abs { position: absolute; }
+.lr { left: 80px; right: 80px; }
+.eyebrow { position: absolute; left: 80px; top: 288px; font: 500 30px "Geist Mono", monospace; letter-spacing: 0.12em; text-transform: uppercase; color: var(--blue300); white-space: nowrap; }
+.h { font-family: "Montserrat", sans-serif; font-weight: 600; letter-spacing: -0.01em; line-height: 1.08; }
+.mono { font-family: "Geist Mono", monospace; font-weight: 500; }
+.sub { font: 500 40px "Geist", sans-serif; color: var(--mist); }
+.pill { position: absolute; padding: 14px 26px; border-radius: 999px; background: var(--ink2); border: 1px solid rgba(255,255,255,0.14); font: 500 32px "Geist", sans-serif; color: #fff; white-space: nowrap; }
+.chip { display: inline-block; padding: 8px 18px; border-radius: 10px; background: var(--ink2); border: 1px solid rgba(255,255,255,0.14); font: 500 34px "Geist Mono", monospace; color: var(--blue300); white-space: nowrap; }
+.card { position: absolute; background: #fff; color: var(--t1); border-radius: 28px; box-shadow: 0 30px 80px rgba(0,0,0,0.45); overflow: hidden; }
+.dark-card { position: absolute; background: rgba(255,255,255,0.045); border: 1px solid rgba(255,255,255,0.10); border-radius: 24px; }
+.tag-ilus { position: absolute; padding: 8px 16px; border-radius: 8px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.16); font: 500 24px "Geist Mono", monospace; letter-spacing: 0.06em; text-transform: uppercase; color: var(--mist); white-space: nowrap; }
+.dot { display: inline-block; width: 22px; height: 22px; border-radius: 6px; flex: none; }
+/* end card */
+#end .logo { position: absolute; left: 240px; top: 560px; width: 600px; }
+#end .endh { position: absolute; left: 70px; right: 70px; top: 820px; height: 170px; display: flex; align-items: center; justify-content: center; text-align: center; font: 600 72px/1.1 "Montserrat", sans-serif; letter-spacing: -0.01em; }
+#end .cta { position: absolute; left: 140px; top: 1010px; width: 800px; height: 124px; border-radius: 16px; background: var(--blue); font: 600 46px/124px "Geist", sans-serif; text-align: center; }
+#end .url { position: absolute; left: 0; right: 0; top: 1170px; text-align: center; font: 500 34px "Geist Mono", monospace; color: var(--blue300); }

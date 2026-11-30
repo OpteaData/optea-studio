@@ -1,0 +1,11 @@
+{
+ "tempo": 1.1,
+ "chunks": [
+  ["En una semana, la agenda de Ciudad Ejemplo se dio vuelta.", "hook", 0.35],
+  ["La semana pasada, el transporte era el quinto tema en los medios locales.", "prev", 0.25],
+  ["Esta semana, fue el primero.", "first", 0.35],
+  ["Las menciones por hora se multiplicaron por cuatro.", "x4", 0.3],
+  ["El pico fue el miércoles, el día del paro de trenes.", "peak", 0.4],
+  ["¿Qué tema domina la agenda de tu ciudad? Medilo con Optea. optea data .com.", "cta"]
+ ]
+}

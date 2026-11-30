@@ -1,0 +1,63 @@
+---
+name: reels
+description: Turn data into finished vertical reels (1080×1920 MP4 with cloned voice, generated music and an Instagram caption) with optea-studio — from a week of data, a report, or a figures file, through scripts, voice, deterministic pages and the final build. Use when the user asks for videos/reels/clips "from this week's data", "from this report", "make N videos", "hacé los videos de la semana", "generame reels del informe". Publishing is a separate step (publish-instagram skill).
+---
+
+# Reels from data
+
+You turn figures into short vertical videos. The engine is deterministic: you write a script and a page, the engine
+does voice, timing, frames, music and encoding. Your judgment goes into **which findings are worth a reel** and
+**how each one is told**.
+
+## 0. Before anything
+
+- If `private/CLAUDE.md` exists, read it first: it says where this workspace's data comes from, its brand voice,
+  editorial rules, the faces library and how captions are written. Its rules override the defaults here.
+- Read `docs/craft.md` (what makes a reel good) and `docs/reel-format.md` (files, script.json, page contract, kit).
+- `bin/studio doctor` must pass for the parts you need (voice key only for real takes).
+
+## 1. Inputs — ask only for what is missing
+
+| Input | Default |
+|---|---|
+| Source | a figures file, a report folder, or "the data of week X" (the private workspace says how to pull it) |
+| How many reels | "as many as the data supports": usually 1–4. Never stretch a weak finding to reach a number — say how many it supports and why. |
+| Voice | `ELEVENLABS_VOICE_ID`; another only if the user names it for this batch |
+| Style | sober (clean data scenes) unless the user asks for punchier/thematic worlds |
+
+## 2. Project and figures
+
+1. `bin/studio new <YYYY-MM-DD-slug>`.
+2. Put every figure the batch may use in `datos/cifras.json`, computed by a script kept in `datos/` (so it can be
+   re-run and audited) from the source data. Record in `ESTADO.md` where the data came from and when.
+3. Generate `lib/<slug>.js` as a literal subset of `cifras.json` (`window.<NAME> = {...}`), never typed by hand.
+
+## 3. Findings and scripts (GUIONES.md)
+
+For each candidate finding write: the claim, the figure(s) and their path in `cifras.json`, why it is interesting.
+Keep only findings that are true, specific and a little surprising; one finding per reel. Then for each reel:
+the spoken chunks (hook first, ≤ ~12 chunks, ~30 s at tempo 1.1), the visual world (one world, elements that
+transform), the end card line, and the caption draft. If the user asked to approve scripts, stop here and show them.
+
+## 4. Each reel (one at a time)
+
+1. `reels/<NN-slug>/script.json` (chunks with cues and short pauses).
+2. `bin/studio tts <project> <reel> --draft` — silent take with estimated timings, free.
+3. Write `reel.html` against the cues. Assert every figure it shows or says (`console.assert`).
+4. `bin/studio stills <project> <reel> <times>` at the cue times; read `sheet.jpg`; fix layout, overlaps, safe zone,
+   text size. Repeat until every scene reads with the sound off.
+5. `bin/studio tts <project> <reel>` — the real take (spends quota; do it once the text is final).
+   `bin/studio check <project> <reel>`: compare the transcript with the script; look at low-confidence words and the
+   closing words. A real problem → change the text and take again; otherwise note the word for the user's ear.
+6. Stills again at the new cue times (real timings differ from the draft).
+7. `bin/studio build <project> <reel> <variant>` — a different music variant (0–4) per reel of the batch. Never two
+   builds in parallel. Check the reported loudness (~ −14 LUFS) and look at 4–6 stills of the final.
+8. `caption.txt` (per the private workspace's caption style if any; otherwise: hook line with the finding, the figure
+   and its source, the call to action, 3–8 hashtags), then `bin/studio caption <project> <reel>`.
+9. Update the reel's row in `ESTADO.md` (path, state, duration, variant, caption) and the next reel to do.
+
+## 5. Hand over
+
+List for each reel: the MP4 path, duration, the finding and its figures, the caption, anything illustrative rather
+than real, and **the words to check by ear** (names, the closing line) — you cannot hear the audio or watch the
+motion, so say so. Do not publish: that is the `publish-instagram` skill, and only on the user's explicit word.

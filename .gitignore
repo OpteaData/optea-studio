@@ -1,0 +1,49 @@
+# DENY BY DEFAULT. This repository is public and its working copy also holds private material
+# (private/, .env, projects/, published/). Only the paths re-included below are ever tracked:
+# a new top-level file or folder stays ignored until someone adds it here on purpose.
+/*
+!/.gitignore
+!/.githooks/
+!/.claude/
+!/.env.example
+!/AGENTS.md
+!/CLAUDE.md
+!/LICENSE
+!/README.md
+!/bin/
+!/brand/
+!/docs/
+!/examples/
+!/kit/
+!/package.json
+!/requirements.txt
+!/scripts/
+!/studio/
+
+# Only the public skills. Private skills are symlinked in by scripts/setup.sh and stay ignored.
+/.claude/*
+!/.claude/skills/
+/.claude/skills/*
+!/.claude/skills/reels/
+!/.claude/skills/publish-instagram/
+
+# Generated anywhere (examples included)
+__pycache__/
+node_modules/
+.venv/
+frames/
+stills/
+*.wav
+*.mp3
+*.mp4
+*.log
+dur.txt
+sheet.jpg
+vo.js
+vo.json
+vo_raw.json
+/examples/*/out/
+
+# Explicit, for readers: never tracked
+/private/
+/.env

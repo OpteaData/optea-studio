@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>01 · La agenda se dio vuelta</title>
+<link rel="stylesheet" href="../../lib/kit.css">
+<style>
+#stage { background: radial-gradient(120% 70% at 50% 35%, #142B50 0%, #0B1B33 60%, #060E1C 100%); }
+#hook { position: absolute; left: 80px; right: 80px; top: 560px; font: 800 108px/1.04 "Montserrat", sans-serif; letter-spacing: -0.02em; }
+#hook b { color: var(--blue300); font-weight: 800; }
+#head { position: absolute; left: 80px; top: 420px; font: 700 64px "Montserrat", sans-serif; letter-spacing: -0.01em; white-space: nowrap; }
+#unit { position: absolute; left: 80px; top: 505px; font: 500 32px "Geist", sans-serif; color: var(--mist); }
+.row { position: absolute; left: 80px; right: 80px; height: 96px; }
+.row .rk { position: absolute; left: 0; top: 2px; font: 500 34px "Geist Mono", monospace; color: var(--blue300); }
+.row .nm { position: absolute; left: 76px; top: 0; font: 600 38px "Geist", sans-serif; white-space: nowrap; }
+.row .bar { position: absolute; left: 76px; top: 54px; height: 36px; border-radius: 9px; background: rgba(255,255,255,0.20); }
+.row .num { position: absolute; top: 50px; font: 500 38px "Geist Mono", monospace; }
+#mult { position: absolute; left: 0; right: 0; top: 620px; text-align: center; font: 800 280px/1 "Montserrat", sans-serif; letter-spacing: -0.03em; color: var(--blue300); }
+#multSub { position: absolute; left: 80px; right: 80px; top: 940px; text-align: center; font: 500 44px "Geist", sans-serif; color: var(--mist); }
+#chart { position: absolute; left: 80px; top: 600px; width: 920px; height: 580px; }
+.day { position: absolute; bottom: 64px; width: 104px; border-radius: 12px 12px 0 0; background: rgba(255,255,255,0.20); }
+.dl { position: absolute; bottom: 0; width: 104px; text-align: center; font: 500 34px "Geist Mono", monospace; color: var(--mist); }
+.dv { position: absolute; width: 104px; text-align: center; font: 600 40px "Geist Mono", monospace; }
+#src { position: absolute; left: 80px; right: 80px; top: 1205px; font: 500 26px/1.35 "Geist", sans-serif; color: var(--mist); opacity: 0.85; }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="scene" id="s1">
+    <div class="eyebrow" id="eye">Ciudad Ejemplo · medios locales</div>
+    <div id="ilus"></div>
+    <div id="hook">La agenda<br>se dio <b>vuelta</b></div>
+    <div id="head"></div>
+    <div id="unit"></div>
+    <div id="rows"></div>
+    <div id="mult"></div>
+    <div id="multSub"></div>
+    <div id="chart"></div>
+    <div id="src">Fuente: datos inventados para este ejemplo</div>
+  </div>
+  <div class="scene" id="end"></div>
+</div>
+<script src="../../lib/kit.js"></script>
+<script src="../../lib/parts.js"></script>
+<script src="../../lib/demo.js"></script>
+<script src="vo.js"></script>
+<script>
+const { $, ease, io, seg, rise, pop, show, lerp } = K;
+const cue = K.cues();
+window.DUR = K.duration();
+const T = DATA.topics, TR = T.find((x) => x.name === "Transporte");
+const prevRank = [...T].sort((a, b) => b.prev - a.prev), nowRank = [...T].sort((a, b) => b.now - a.now);
+const DAYS = DATA.transporte_by_day, DMAX = Math.max(...DAYS.map((d) => d[1]));
+const fmt = (x) => x.toFixed(1).replace(".", ",");
+// every figure the reel says or shows
+console.assert(prevRank.indexOf(TR) === 4 && nowRank.indexOf(TR) === 0, "transporte: 5.º -> 1.º");
+console.assert(Math.round(TR.now / TR.prev) === 4, "× 4");
+console.assert(DAYS.findIndex((d) => d[1] === DMAX) === 2, "peak on Wednesday");
+
+$("ilus").innerHTML = K.ilus(80, 350);
+const ROW0 = 600, STEP = 116, BW = 700, MAXV = 2.8;
+T.forEach((x, i) => {
+  const el = document.createElement("div"); el.className = "row"; el.id = "r" + i;
+  el.innerHTML = `<span class="rk"></span><div class="nm">${x.name}</div><i class="bar"></i><span class="num"></span>`;
+  $("rows").appendChild(el);
+});
+$("mult").textContent = "× " + fmt(TR.now / TR.prev);
+$("multSub").textContent = `${fmt(TR.prev)} → ${fmt(TR.now)} ${DATA.unit}`;
+const DW = 104, DG = (920 - 7 * DW) / 6, CH = 420;
+$("chart").innerHTML = DAYS.map((d, i) => `<div class="day" id="d${i}" style="left:${i * (DW + DG)}px;height:0"></div><div class="dv" id="v${i}" style="left:${i * (DW + DG)}px">${d[1]}</div><div class="dl" style="left:${i * (DW + DG)}px">${d[0]}</div>`).join("");
+
+const endR = K.endCard({ headline: "¿Qué domina la agenda de tu ciudad?", button: "Medilo con Optea", url: "opteadata.com", size: 64 });
+const tPrev = cue.prev - 0.1, tFirst = cue.first - 0.1, tX = cue.x4 - 0.1, tPeak = cue.peak - 0.1, tEnd = cue.cta - 0.3;
+
+window.render = (t) => {
+  show($("s1"), 1 - seg(t, tEnd, 0.35));
+  show($("end"), seg(t, tEnd, 0.35));
+  rise($("eye"), seg(t, 0.05, 0.4), 20);
+  rise($("ilus"), seg(t, 0.25, 0.4), 16);
+  rise($("hook"), Math.min(seg(t, 0.15, 0.45), 1 - seg(t, tPrev, 0.3)));
+  rise($("src"), seg(t, tPrev + 0.4, 0.4), 12);
+
+  // ranking: last week, then this week (rows swap places)
+  const swap = io(seg(t, tFirst, 0.9));
+  const rowsOn = Math.min(seg(t, tPrev + 0.15, 0.4), 1 - seg(t, tX, 0.35));
+  const headOn = Math.max(rowsOn, Math.min(seg(t, tPeak + 0.1, 0.4), 1 - seg(t, tEnd, 0.3)));
+  rise($("head"), headOn, 24); rise($("unit"), headOn, 20);
+  $("head").textContent = t > tPeak ? "Transporte, día por día" : swap < 0.5 ? DATA.weeks.prev : DATA.weeks.now;
+  $("unit").textContent = t > tPeak ? "Menciones por día · " + DATA.weeks.now : "Menciones por hora de programa";
+  T.forEach((x, i) => {
+    const el = $("r" + i), isT = x === TR;
+    const v = lerp(x.prev, x.now, swap);
+    const g = ease(seg(t, tPrev + 0.3 + prevRank.indexOf(x) * 0.08, 0.6));
+    const w = BW * v / MAXV * g;
+    el.style.top = lerp(ROW0 + prevRank.indexOf(x) * STEP, ROW0 + nowRank.indexOf(x) * STEP, swap) + "px";
+    el.querySelector(".bar").style.width = w + "px";
+    el.querySelector(".bar").style.background = isT && t > cue.prev + 1.0 ? "var(--blue)" : "rgba(255,255,255,0.20)";
+    el.querySelector(".num").style.left = 76 + w + 22 + "px";
+    el.querySelector(".num").textContent = fmt(v);
+    el.querySelector(".rk").textContent = (swap < 0.5 ? prevRank.indexOf(x) : nowRank.indexOf(x)) + 1 + ".º";
+    el.style.opacity = rowsOn * (isT || t < cue.first + 0.6 ? 1 : 1 - 0.55 * seg(t, cue.first + 0.6, 0.4));
+  });
+
+  // × 4
+  const m = Math.min(seg(t, tX + 0.1, 0.45), 1 - seg(t, tPeak, 0.35));
+  pop($("mult"), m); $("mult").style.opacity = m;
+  rise($("multSub"), Math.min(seg(t, tX + 0.5, 0.4), 1 - seg(t, tPeak, 0.35)), 20);
+
+  // day by day, peak on Wednesday
+  const c = Math.min(seg(t, tPeak + 0.1, 0.4), 1 - seg(t, tEnd, 0.3));
+  $("chart").style.opacity = c;
+  DAYS.forEach((d, i) => {
+    const h = CH * d[1] / DMAX * ease(seg(t, tPeak + 0.2 + i * 0.06, 0.5));
+    const peak = d[1] === DMAX;
+    $("d" + i).style.height = h + "px";
+    $("d" + i).style.background = peak && t > cue.peak + 0.9 ? "var(--blue)" : "rgba(255,255,255,0.20)";
+    $("v" + i).style.bottom = 64 + h + 10 + "px";
+    $("v" + i).style.opacity = ease(seg(t, tPeak + 0.5 + i * 0.06, 0.3));
+  });
+
+  endR(t - tEnd);
+};
+K.loop();
+</script>
+</body>
+</html>
