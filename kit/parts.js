@@ -54,3 +54,69 @@
   const ilus = (x, y, text = "Ejemplo ilustrativo") => `<div class="tag-ilus" style="left:${x}px;top:${y}px">${text}</div>`;
   Object.assign(K, { person, screen, player, playerSet, mmss, ilus, hsl });
 })();
+
+// Optea reels — motion for characters and impacts. Faces are not drawn here: pass the SVG of a head/bust from a
+// faces library (e.g. CARA.head(id, o) / CARA.bust(id, o)) so this file stays free of anyone's likeness.
+(() => {
+  const { clamp, seg, ease, back, lerp } = K;
+  // eyelids: 0 open .. 1 closed, a blink every ~3 s, de-synchronised by seed
+  const blinkAt = (t, seed = 0) => { const per = 2.7 + (seed % 5) * 0.37, u = (t + seed * 1.7) % per; return u < 0.16 ? 1 - Math.abs(u - 0.08) / 0.08 : 0; };
+  // mouth opening while `on` (talking, cheering); 0 when silent. Never put words in a real person's mouth on screen.
+  const talkAt = (t, on, seed = 0) => (on ? 0.25 + 0.4 * Math.max(0, Math.sin(t * 9 + seed)) * (0.65 + 0.35 * Math.sin(t * 3.1 + seed)) : 0);
+  const breathe = (t, seed = 0) => 1 + 0.012 * Math.sin(t * 2.3 + seed);
+  // impacts: the same [[cue, offset_s], …] list as script.json "hits" (the music puts a hit sound there).
+  // Returns t -> { x, y, flash } for a camera shake on the scene and a flash overlay. `first` makes the first hit bigger.
+  const impacts = (cue, hits, { shake = 16, flash = 0.3, first = 2 } = {}) => {
+    const H = hits.map(([c, o]) => cue[c] + o);
+    const fx = (t) => {
+      let x = 0, y = 0, f = 0;
+      H.forEach((h, i) => { const u = t - h; if (u < 0) return; const k = i === 0 ? first : 1, a = Math.exp(-u * (i === 0 ? 6 : 10)) * k;
+        x += shake * a * Math.sin(u * 70); y += shake * 0.7 * a * Math.cos(u * 57); f += flash * Math.exp(-u * 11) * (i === 0 ? 1.6 : 1); });
+      return { x, y, flash: clamp(f) };
+    };
+    fx.times = H;
+    return fx;
+  };
+  const applyImpacts = (fx, t, sceneEl, flashEl) => { const v = fx(t); sceneEl.style.transform = `translate(${v.x}px, ${v.y}px)`; if (flashEl) flashEl.style.opacity = v.flash; };
+  // beat titles: list of [time, html] (ascending). Sets the text of the current beat and pops it in on each change.
+  const beats = (el, t, list, { pop: dur = 0.3 } = {}) => {
+    let cur = -1; list.forEach(([a], i) => { if (t >= a) cur = i; });
+    const html = cur < 0 ? "" : list[cur][1];
+    if (el._html !== html) { el.innerHTML = html; el._html = html; }
+    const u = cur < 0 ? 0 : seg(t, list[cur][0], dur);
+    el.style.opacity = html ? ease(clamp(u * 2)) : 0;
+    el.style.transform = `scale(${html ? 0.9 + 0.1 * back(u) : 1})`;
+  };
+  // a running figure with a head from the faces library on top. phase drives legs/arms; bib = number on the shirt.
+  const runner = (headSvg, phase, { bib = "", outfit = "#1E2B44", run = true, ink = "#0B1B33", scale = 1.12, headScale = 0.5 } = {}) => {
+    const bob = run ? -6 * Math.abs(Math.sin(phase)) : 0;
+    const leg = (side) => {
+      const p = phase + (side > 0 ? 0 : Math.PI), a1 = run ? 0.65 * Math.sin(p) : 0.05 * side, bend = run ? 0.5 + 0.7 * Math.max(0, Math.sin(p + 1.3)) : 0.05;
+      const kx = 30 * Math.sin(a1), ky = -62 + 30 * Math.cos(a1), fx = kx + 30 * Math.sin(a1 - bend), fy = ky + 30 * Math.cos(a1 - bend);
+      return `<path d="M0 -62 L${kx} ${ky} L${fx} ${fy}" fill="none" stroke="${ink}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="${fx + 7}" cy="${fy + 2}" rx="13" ry="7" fill="#F5F7FB" stroke="${ink}" stroke-width="4"/>`;
+    };
+    const arm = (side) => {
+      const p = phase + (side > 0 ? Math.PI : 0), a = run ? 0.8 * Math.sin(p) : 0.15 * side;
+      const ex = 26 * Math.sin(a), ey = -118 + 26 * Math.cos(a), hx = ex + 22 * Math.sin(a + 1.4), hy = ey + 22 * Math.cos(a + 1.4) * (run ? 1 : -1);
+      return `<path d="M0 -118 L${ex} ${ey} L${hx} ${hy}" fill="none" stroke="${outfit}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/>`;
+    };
+    return `<g transform="scale(${scale})"><g transform="translate(0 ${bob})">${leg(-1)}${arm(-1)}
+      <rect x="-27" y="-136" width="54" height="80" rx="16" fill="${outfit}" stroke="${ink}" stroke-width="5"/>
+      <rect x="-18" y="-120" width="36" height="30" rx="4" fill="#fff" stroke="${ink}" stroke-width="3"/>
+      <text x="0" y="-97" text-anchor="middle" font-family="Montserrat" font-weight="800" font-size="22" fill="${ink}">${bib}</text>
+      ${leg(1)}${arm(1)}<g transform="translate(0 -196) scale(${headScale})">${headSvg}</g></g></g>`;
+  };
+  // a TV set (SVG) showing a head when on > 0, static noise while it warms up. k = unique id for the clip path.
+  const tvSet = (x, y, w, h, on, headSvg, t, label, k, { accent = "#FF9A4D", headScale = 0.56 } = {}) => {
+    let noise = "";
+    if (on < 0.99) { const rr = K.rnd(Math.floor(t * 15) + k * 7); for (let i = 0; i < 9; i++) noise += `<rect x="${x + 10}" y="${y + 10 + rr() * (h - 26)}" width="${w - 20}" height="${2 + rr() * 5}" fill="#fff" opacity="${0.05 + 0.08 * rr()}"/>`; }
+    const head = on > 0.01 && headSvg ? `<g transform="translate(${x + w / 2} ${y + h * 0.62}) scale(${headScale * (0.85 + 0.15 * on)})" opacity="${on}">${headSvg}</g>` : "";
+    return `<g><rect x="${x - 10}" y="${y - 10}" width="${w + 20}" height="${h + 20}" rx="22" fill="#1A2B48" stroke="${on > 0.5 ? accent : "#2B416A"}" stroke-width="5"/>
+      <clipPath id="tvc${k}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="12"/></clipPath>
+      <g clip-path="url(#tvc${k})"><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${on > 0.01 ? "#2C5DA8" : "#0A1427"}"/>${noise}${head}</g>
+      ${label ? `<text x="${x + w / 2}" y="${y + h + 46}" text-anchor="middle" font-family="Geist" font-weight="600" font-size="28" fill="${on > 0.5 ? "#fff" : "#8DA2C4"}">${label}</text>` : ""}</g>`;
+  };
+  // count up from a to b over progress p, formatted with a decimal comma when digits > 0
+  const countUp = (a, b, p, digits = 0) => lerp(a, b, ease(p)).toFixed(digits).replace(".", ",");
+  Object.assign(K, { blinkAt, talkAt, breathe, impacts, applyImpacts, beats, runner, tvSet, countUp });
+})();

@@ -41,8 +41,9 @@ bin/studio build examples/demo 01      # -> examples/demo/out/01-la-agenda-se-di
 ```
 
 With an ElevenLabs key and voice in `.env`, `bin/studio tts examples/demo 01` makes the real take and the next build
-is the final video. To publish, set up the Meta app once ([`docs/meta-setup.md`](docs/meta-setup.md)), then
-`bin/studio publish <project> <reel>` (dry run) and `--yes`.
+is the final video. To publish, set up the Meta app once ([`docs/meta-setup.md`](docs/meta-setup.md)). Instagram's
+API has no "publish at", so optea-studio keeps its own agenda: `bin/studio schedule` gives each finished video a slot
+(one a day inside a window you choose) and a systemd timer publishes it when the slot comes.
 
 ## With an agent
 
@@ -79,7 +80,12 @@ bin/studio check <project> <reel>        Whisper transcript: low-confidence word
 bin/studio stills <project> <reel> <s,…> contact sheet
 bin/studio serve <project>               live preview in a browser
 bin/studio build <project> <reel> [0-4]  final MP4 (music variant 0–4)
-bin/studio caption|publish|record|limit  Instagram
+bin/studio caption <project> <reel>      validate the caption; final MP4 + caption -> ready folder
+bin/studio schedule [reel …]             one a day at a random minute inside STUDIO_WINDOW
+bin/studio agenda | unschedule | move    see / change the agenda
+bin/studio due                           publish what is due (a systemd timer runs it: scripts/install-timer.sh)
+bin/studio publish | record | limit      publish now, log a manual upload, API quota
+bin/studio metrics                       views, reach, watch time… of the account's reels -> metrics.csv
 bin/studio doctor
 ```
 

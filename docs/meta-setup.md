@@ -1,34 +1,67 @@
 # Instagram setup (Meta Graph API)
 
-`bin/studio publish` posts a finished reel through Meta's official Content Publishing API. It uploads the MP4
-straight from disk (resumable upload), so the video never needs a public URL. One-time setup, done by the account
-owner — Meta's screens change often, so check each step against Meta's current documentation:
+optea-studio publishes reels through Meta's official Content Publishing API and reads their insights. It uploads
+the MP4 straight from disk (resumable upload), so the video never needs a public URL — that upload is documented for
+the **Facebook Login** flavour of the API (`graph.facebook.com`, an Instagram professional account linked to a
+Facebook Page), which is what this guide sets up. Meta's screens change often: check each step against
 <https://developers.facebook.com/docs/instagram-platform/content-publishing/>.
 
-1. **Professional account.** In the Instagram app: Settings → Account type and tools → switch to a
-   *Business* (or *Creator*) account.
-2. **Facebook Page + Business portfolio.** Link the Instagram account to a Facebook Page, and have both in a
-   Meta Business portfolio (business.facebook.com). Publishing with the Instagram-Login flavour of the API does not
-   need the Page; the Facebook-Login flavour does.
-3. **Meta app.** At developers.facebook.com → My Apps → Create app → type *Business*. Add the Instagram product
-   (use case: manage content on Instagram). While the app is in development mode it can publish to accounts that
-   have a role on the app — your own account — without App Review.
-4. **Permissions.** Facebook Login: `instagram_basic`, `instagram_content_publish`, `pages_show_list`,
-   `pages_read_engagement`. Instagram Login: `instagram_business_basic`, `instagram_business_content_publish`.
-5. **Token.** For a token that does not expire, create a *system user* in the Business portfolio
-   (Settings → Users → System users), give it the app and the Instagram account as assets, and generate a token
-   with the permissions above. A user token from the Graph API Explorer works too but lasts 60 days at most.
-6. **Account id.** Facebook Login: `GET /me/accounts?fields=instagram_business_account{id,username}` with the token.
-   Instagram Login: `GET https://graph.instagram.com/me?fields=user_id,username`.
-7. **`.env`.**
-   ```
-   META_IG_USER_ID=<the numeric id>
-   META_ACCESS_TOKEN=<the token>
-   META_GRAPH_HOST=graph.facebook.com     # graph.instagram.com for Instagram Login tokens
-   ```
-8. **Check.** `bin/studio limit` returns your publishing quota usage. Then `bin/studio publish <project> <reel>`
-   shows a dry run; add `--yes` to publish.
+What you end up with in `.env`:
 
-Limits to know: an account can publish a limited number of posts through the API per rolling 24 hours (50 at
-the time of writing — `bin/studio limit` shows the real figure); a caption has at most 2,200 characters and
-30 hashtags; containers that are not published expire after 24 hours.
+```
+META_ACCESS_TOKEN=<system-user token, never expires>
+META_IG_USER_ID=<numeric id, from `bin/studio meta-accounts`>
+META_GRAPH_HOST=graph.facebook.com
+```
+
+## 1. Account and Page (probably done already)
+
+If you already use Meta Business Suite with the Instagram account, this is done. Otherwise: switch the Instagram
+account to *Business* (Settings → Account type and tools), link it to a Facebook Page, and have both in a Meta
+Business portfolio (business.facebook.com → Settings → Accounts).
+
+## 2. A Meta app
+
+developers.facebook.com → My Apps → **Create app** → use case *Other* → type **Business** → connect it to your
+business portfolio. In the app, add the product **Instagram** and choose *API setup with Facebook login*. Leave it
+in development mode: an app used only with your own business's assets does not need App Review.
+
+## 3. A system user and its token (does not expire)
+
+business.facebook.com → Settings → Users → **System users** → Add (role *Admin*). Then on that system user:
+
+1. **Assign assets**: the app (full control), the Facebook Page, and the Instagram account (content and insights).
+2. **Generate new token** → choose the app → expiration **Never** → permissions:
+   `instagram_basic`, `instagram_content_publish`, `instagram_manage_insights`, `pages_show_list`,
+   `pages_read_engagement`, `business_management`.
+3. Copy the token into `.env` as `META_ACCESS_TOKEN=…` (do not paste it anywhere else).
+
+## 4. The account id
+
+```bash
+bin/studio meta-accounts
+```
+
+prints `page «…» instagram @… META_IG_USER_ID=…` for every Page the token reaches. Copy that line's id into `.env`.
+
+## 5. Check
+
+```bash
+bin/studio limit          # publishing quota used in the last 24 h: proves the token and the id work
+bin/studio metrics        # insights of the account's reels -> metrics.csv
+```
+
+## 6. The timer that publishes the agenda
+
+```bash
+scripts/install-timer.sh            # systemd user timer: `bin/studio due` every 5 min inside STUDIO_WINDOW
+systemctl --user list-timers optea-studio-due.timer
+loginctl enable-linger "$USER"      # optional: keep it running when you are logged out
+```
+
+The machine must be on during the window. A slot it misses moves to the next free day.
+
+Limits to know: an account can publish a limited number of posts through the API per rolling 24 hours
+(`bin/studio limit` shows the real figure); a caption has at most 2,200 characters and 30 hashtags; containers that
+are not published expire after 24 hours. The Instagram-Login flavour (`graph.instagram.com`) also works for
+`metrics`, but its publishing takes only a public video URL, so `publish`/`due` need Facebook Login.

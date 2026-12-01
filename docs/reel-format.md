@@ -102,6 +102,16 @@ Rules of the contract:
 | `K.icon(name, size)` | line icons: clock, coin, home, shield, doc, play, search, up, down, check, user, mic, tv, tag, box, battery, bolt, ball, cal, chat, bars, link, alert, share |
 | `K.rnd(seed)`, `K.shuffle(arr, seed)` | deterministic randomness |
 | `K.screen`, `K.player`, `K.playerSet`, `K.person`, `K.mmss`, `K.ilus`, `K.hsl` (`parts.js`) | illustrated TV/stream screens, a video player card, faceless people, the «Ejemplo ilustrativo» tag |
+| `K.impacts(cue, hits)`, `K.applyImpacts(fx, t, scene, flash)` | camera shake + flash on the same `hits` as script.json (the music puts the hit sound there) |
+| `K.beats(el, t, [[time, html], …])` | one title per beat, popped in on each change |
+| `K.blinkAt(t, seed)`, `K.talkAt(t, on, seed)`, `K.breathe(t, seed)` | life for illustrated characters (eyelids, mouth for reactions, breathing) |
+| `K.runner(headSvg, phase, {bib, outfit, run, scale})` | a running figure carrying a head from a faces library (races) |
+| `K.tvSet(x, y, w, h, on, headSvg, t, label, k)` | a TV set that warms up from static to a face (channels, programs) |
+| `K.countUp(a, b, p, digits)` | a number counting up, decimal comma |
+
+Faces library: when `STUDIO_FACES_DIR` holds a `caras.js`/`faces.js`, a page loads it from `../../faces/<file>` and
+passes `head(id, o)` / `bust(id, o)` SVG to the helpers above (`o = {mood, mouth, look, blink}`). The engine ships
+no likeness of anyone.
 | CSS (`kit.css`) | tokens `--ink --blue --green …`, classes `.scene .eyebrow .h .mono .sub .pill .chip .card .dark-card .tag-ilus`, fonts Montserrat (display) and Geist (text) |
 
 ## Commands

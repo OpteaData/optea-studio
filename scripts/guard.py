@@ -19,7 +19,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 BLOCKED_PATH = re.compile(r"(^|/)(private(/|$)|\.env$|\.env\.(?!example$))|(^|/)(snapshot|transcripts)\.json$|\.(mp4|wav|mp3|mov)$")
 # Settings whose values are folder names or public constants, not secrets.
-GENERIC_SETTINGS = {"STUDIO_PROJECTS_DIR", "STUDIO_FACES_DIR", "STUDIO_BRAND_DIR", "STUDIO_PUBLISHED_DIR",
+GENERIC_SETTINGS = {"STUDIO_PROJECTS_DIR", "STUDIO_PROJECT", "STUDIO_FACES_DIR", "STUDIO_BRAND_DIR", "STUDIO_READY_DIR",
+                    "STUDIO_SCHEDULED_DIR", "STUDIO_PUBLISHED_DIR", "STUDIO_TZ", "STUDIO_WINDOW", "STUDIO_PER_DAY",
                     "STUDIO_LANGUAGE", "STUDIO_WHISPER_MODEL", "META_GRAPH_HOST", "META_GRAPH_VERSION",
                     "ELEVENLABS_MODEL_ID"}
 SECRETS = [

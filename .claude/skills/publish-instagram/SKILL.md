@@ -1,34 +1,45 @@
 ---
 name: publish-instagram
-description: Publish finished reels to Instagram through the official Meta Graph API with optea-studio (`bin/studio publish`), or record a reel the user uploaded by hand. Use when the user says "publicá", "subí a Instagram", "post reel 2", "ya lo subí", or asks what has been published.
+description: Schedule and publish finished reels to Instagram through the official Meta Graph API with optea-studio — the agenda (`bin/studio schedule`, one a day inside a time window, published by a timer), immediate publishing (`bin/studio publish`), recording a reel uploaded by hand, and reading the account's metrics. Use when the user says "programalos", "publicá", "subí a Instagram", "¿qué está programado?", "ya lo subí", "¿qué funcionó?".
 ---
 
-# Publish to Instagram
+# Schedule and publish to Instagram
 
-Publishing is outward-facing and cannot be undone from here (deleting a post is manual). Rules:
+Instagram's API publishes immediately; it has no "publish at" parameter. optea-studio keeps its own agenda and a
+timer publishes each video when its slot comes. Folders: ready (`STUDIO_READY_DIR`) → scheduled
+(`STUDIO_SCHEDULED_DIR`, with `agenda.json` and `agenda.log`) → published (`STUDIO_PUBLISHED_DIR`, with
+`ledger.jsonl`). With `STUDIO_PROJECT` set, commands take just `<reel>`.
 
-1. **Only on the user's explicit word, for named reels, in this conversation.** "Publicá el 2 y el 3" covers those
-   two reels once. An earlier approval does not carry over to other reels or later sessions.
-2. **Only final videos.** `out/<reel>.mp4`, never a `-draft.mp4`. If the user has not said they listened to it,
-   ask — the agent cannot hear the audio.
-3. **Caption checked.** `bin/studio caption <project> <reel>` passes, and the user has seen the text.
+## The agenda (the normal way)
 
-## Steps
+1. Only final videos reach "ready": a build with the real voice and a valid caption (`bin/studio caption <reel>`).
+2. `bin/studio schedule` — every ready video gets the next free day, `STUDIO_PER_DAY` a day, at a pseudo-random
+   minute inside `STUDIO_WINDOW` (`STUDIO_TZ`). Named reels: `bin/studio schedule 25 26`; from a date: `--from`.
+   Scheduling is publishing on a timer: do it when the user's workflow says so (a pipeline skill that schedules by
+   design, or the user's word), and always show `bin/studio agenda` afterwards.
+3. Change it: `bin/studio unschedule <reel>` (back to ready), `bin/studio move <reel> <YYYY-MM-DD> [HH:MM]`.
+4. The timer (`scripts/install-timer.sh`, a systemd user timer) runs `bin/studio due` every 5 minutes in the window:
+   one publish attempt per run, three attempts per video, a desktop notification on success or final failure.
+   A slot missed because the machine was off or the token was not set moves to the next free day — never late.
+   Check it: `systemctl --user list-timers optea-studio-due.timer`, `bin/studio agenda`, `agenda.log`.
 
-1. If `private/CLAUDE.md` exists, read its publishing notes (account, caption style, what not to post).
-2. `bin/studio publish <project> <reel>` — dry run: shows the video, size and caption. Show it to the user.
-3. On the user's OK: `bin/studio publish <project> <reel> --yes`. It uploads, waits for processing, publishes,
-   prints the permalink, copies the MP4 + caption to `STUDIO_PUBLISHED_DIR` and appends a row to `ledger.jsonl`.
-4. Several reels: one at a time, and mind the quota (`bin/studio limit`).
-5. On an error: do not retry blindly. Read the message (permissions, token expiry, format, quota), fix the cause,
-   and tell the user. A container that was created but not published expires by itself after 24 hours.
+## Publish one now
+
+Outward-facing and not undoable from here: only on the user's explicit word for named reels.
+`bin/studio publish <reel>` (dry run: video, size, caption) → on the OK `bin/studio publish <reel> --yes`.
+It leaves the agenda if it was scheduled.
 
 ## Uploaded by hand
 
-If the user uploads a reel themselves: `bin/studio record <project> <reel> --url <permalink>` so the ledger stays
-the single record of what went out.
+`bin/studio record <reel> --url <permalink>` so the ledger stays the single record of what went out.
 
-## Setup
+## Metrics
 
-Missing `META_*` settings → walk the user through `docs/meta-setup.md`. Never ask them to paste a token in the chat:
-they put it in `.env`.
+`bin/studio metrics` reads every reel of the account (also the ones uploaded by hand) with its insights (views,
+reach, likes, comments, shares, saves, average watch time) into `metrics.csv` / `metrics.json` next to the ledger.
+Metric names change between API versions: rejected ones are listed and skipped.
+
+## Errors and setup
+
+Do not retry blindly: read the message (permissions, token, format, quota — `bin/studio limit`), fix the cause,
+tell the user. Missing `META_*` → `docs/meta-setup.md`. Never ask for a token in the chat: it goes in `.env`.

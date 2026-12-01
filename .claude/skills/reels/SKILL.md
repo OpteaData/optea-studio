@@ -1,6 +1,6 @@
 ---
 name: reels
-description: Turn data into finished vertical reels (1080×1920 MP4 with cloned voice, generated music and an Instagram caption) with optea-studio — from a week of data, a report, or a figures file, through scripts, voice, deterministic pages and the final build. Use when the user asks for videos/reels/clips "from this week's data", "from this report", "make N videos", "hacé los videos de la semana", "generame reels del informe". Publishing is a separate step (publish-instagram skill).
+description: Turn data into finished vertical reels (1080×1920 MP4 with cloned voice, generated music and an Instagram caption) with optea-studio — from a week of data, a report, or a figures file, through scripts, voice, deterministic pages and the final build. Use when the user asks for videos/reels/clips "from this week's data", "from this report", "make N videos". If the private workspace has a pipeline skill (e.g. `contenido`), that skill drives the whole run and uses this one for the reels. Scheduling/publishing: publish-instagram skill.
 ---
 
 # Reels from data
@@ -23,7 +23,7 @@ does voice, timing, frames, music and encoding. Your judgment goes into **which 
 | Source | a figures file, a report folder, or "the data of week X" (the private workspace says how to pull it) |
 | How many reels | "as many as the data supports": usually 1–4. Never stretch a weak finding to reach a number — say how many it supports and why. |
 | Voice | `ELEVENLABS_VOICE_ID`; another only if the user names it for this batch |
-| Style | sober (clean data scenes) unless the user asks for punchier/thematic worlds |
+| Style | **rich by default**: one metaphor world, illustrated characters, a hook, impacts (see §4a). "Sober" charts only if the user asks for them |
 
 ## 2. Project and figures
 
@@ -38,6 +38,25 @@ For each candidate finding write: the claim, the figure(s) and their path in `ci
 Keep only findings that are true, specific and a little surprising; one finding per reel. Then for each reel:
 the spoken chunks (hook first, ≤ ~12 chunks, ~30 s at tempo 1.1), the visual world (one world, elements that
 transform), the end card line, and the caption draft. If the user asked to approve scripts, stop here and show them.
+
+## 4a. The quality bar (every reel)
+
+Plain bars or tables on a gradient read as a slide, not a reel: viewers scroll past. Every reel has:
+
+1. **A hook in the first 1.5 s** — show the payoff first (the end state), then rewind and tell how it got there.
+   First spoken line ≤ 6 words; a twist in the second ("And it wasn't X. It was Y.").
+2. **One visual world that carries the data** — a race for rankings, a stock board for shares, TV screens for
+   channels, a stage for who leads, scales for tone. Data marks live inside the world (runners' distance = rate).
+3. **Characters** — if the reel is about people and a faces library exists (`/faces/…`), use it: labelled by name,
+   blinking (`K.blinkAt`), breathing (`K.breathe`), mood following the beats; never speech bubbles or invented words.
+   No library: abstract figures (`K.person`) or objects.
+4. **Rhythm** — a title per beat (`K.beats`), `"punch": true` and 3–4 `"hits"` in script.json with the same list in
+   the page (`K.impacts`), numbers that count (`K.countUp`), something moving in every frame.
+5. **Honesty** — `console.assert` every figure against the data, a source line, rates when volumes differ.
+6. **Close** — a two-option question to the audience, then the end card.
+
+If the workspace lists reference reels (private/CLAUDE.md), copy the closest one and adapt it: faster and keeps the
+level. Look at the stills like a viewer: a frame with nothing moving or a face cut by the edge is a bug.
 
 ## 4. Each reel (one at a time)
 
@@ -54,10 +73,12 @@ transform), the end card line, and the caption draft. If the user asked to appro
    builds in parallel. Check the reported loudness (~ −14 LUFS) and look at 4–6 stills of the final.
 8. `caption.txt` (per the private workspace's caption style if any; otherwise: hook line with the finding, the figure
    and its source, the call to action, 3–8 hashtags), then `bin/studio caption <project> <reel>`.
+   With a final MP4 and a valid caption the reel is copied to the "ready" folder (`STUDIO_READY_DIR`) by itself.
 9. Update the reel's row in `ESTADO.md` (path, state, duration, variant, caption) and the next reel to do.
+   With `STUDIO_PROJECT` set, every command takes just `<reel>` (e.g. `bin/studio build 25 3`).
 
 ## 5. Hand over
 
 List for each reel: the MP4 path, duration, the finding and its figures, the caption, anything illustrative rather
 than real, and **the words to check by ear** (names, the closing line) — you cannot hear the audio or watch the
-motion, so say so. Do not publish: that is the `publish-instagram` skill, and only on the user's explicit word.
+motion, so say so. Scheduling and publishing are the `publish-instagram` skill.

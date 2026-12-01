@@ -57,3 +57,12 @@ workspace (`private/CLAUDE.md`), not here.
     transcript (`studio check`). Say so in every delivery and list what deserves a listen.
 17. **One build at a time.** Three builds in parallel once left the mixer stuck for 30 minutes (numpy threads
     oversubscribed); alone it takes seconds. Frames survive a killed build: re-run `studio build`.
+
+## What the audience rewarded
+
+18. **Characters and a world beat charts.** The reels with illustrated people inside a metaphor (a race, a stage,
+    a wall that blows up) were received far better than clean bar charts on a gradient; a batch made in the "sober"
+    style was rejected as a step back. Default to the rich style; charts are a scene inside the world, not the reel.
+19. **Payoff first.** Open on the end state (who is ahead now), then rewind to tell how it got there: the first
+    frame already answers "why should I watch".
+20. **Copy the best reel that fits, then adapt.** Starting from a blank page drifts back to the simplest layout.

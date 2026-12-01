@@ -32,20 +32,38 @@ def path_setting(name: str, default: str) -> Path:
 
 
 PROJECTS = path_setting("STUDIO_PROJECTS_DIR", "projects")
+DEFAULT_PROJECT = env("STUDIO_PROJECT")          # project used when a command gets only <reel>
 FACES = path_setting("STUDIO_FACES_DIR", "faces")
 BRAND = path_setting("STUDIO_BRAND_DIR", "brand")
-PUBLISHED = path_setting("STUDIO_PUBLISHED_DIR", "published")
+# A finished video moves through three folders: ready (built + caption, not scheduled) -> scheduled -> published.
+READY = path_setting("STUDIO_READY_DIR", "videos/ready")
+SCHEDULED = path_setting("STUDIO_SCHEDULED_DIR", "videos/scheduled")
+PUBLISHED = path_setting("STUDIO_PUBLISHED_DIR", "videos/published")
 KIT = ROOT / "kit"
 LANGUAGE = env("STUDIO_LANGUAGE", "es")
+TZ = env("STUDIO_TZ", "UTC")                      # publishing window time zone, e.g. America/Argentina/Buenos_Aires
+WINDOW = env("STUDIO_WINDOW", "19:30-21:00")     # daily publishing window, local to STUDIO_TZ
+PER_DAY = int(env("STUDIO_PER_DAY", "1"))        # videos per day
 
 
-def project_dir(name_or_path: str) -> Path:
-    """A project is a folder with reels/<name>/. Accepts a path, or a name under STUDIO_PROJECTS_DIR."""
+def find_project(name_or_path: str) -> Path | None:
     p = Path(name_or_path).expanduser()
     for cand in (p, Path.cwd() / p, PROJECTS / name_or_path, ROOT / "examples" / name_or_path):
         if (cand / "reels").is_dir():
             return cand.resolve()
-    raise SystemExit(f"no project with a reels/ folder at '{name_or_path}' (looked in ., {PROJECTS}, examples/)")
+    return None
+
+
+def project_dir(name_or_path: str) -> Path:
+    """A project is a folder with reels/<name>/. Accepts a path, or a name under STUDIO_PROJECTS_DIR."""
+    p = find_project(name_or_path)
+    if p is None:
+        raise SystemExit(f"no project with a reels/ folder at '{name_or_path}' (looked in ., {PROJECTS}, examples/)")
+    return p
+
+
+def default_project() -> Path | None:
+    return find_project(DEFAULT_PROJECT) if DEFAULT_PROJECT else None
 
 
 def reel_dir(project: Path, reel: str) -> Path:
