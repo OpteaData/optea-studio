@@ -108,6 +108,7 @@ Rules of the contract:
 | `K.runner(headSvg, phase, {bib, outfit, run, scale})` | a running figure carrying a head from a faces library (races) |
 | `K.tvSet(x, y, w, h, on, headSvg, t, label, k)` | a TV set that warms up from static to a face (channels, programs) |
 | `K.countUp(a, b, p, digits)` | a number counting up, decimal comma |
+| `K.character({style, hair, skin, outfit, tie, glasses, tired, mood, mouth, blink, look})` | an invented cartoon person (nobody's likeness) for ads and examples; same frame as a faces-library bust |
 
 Faces library: when `STUDIO_FACES_DIR` holds a `caras.js`/`faces.js`, a page loads it from `../../faces/<file>` and
 passes `head(id, o)` / `bust(id, o)` SVG to the helpers above (`o = {mood, mouth, look, blink}`). The engine ships

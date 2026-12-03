@@ -5,7 +5,7 @@ const K = (() => {
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
   const ease = (x) => { x = clamp(x); return 1 - Math.pow(1 - x, 3); };
   const io = (x) => { x = clamp(x); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
-  const back = (x) => { x = clamp(x); const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+  const back = (x) => { x = clamp(x); if (x <= 0) return 0; if (x >= 1) return 1; const c = 1.70158; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
   const seg = (t, a, d) => clamp((t - a) / d);
   const lerp = (a, b, p) => a + (b - a) * p;
   // element appears (fade + rise) with progress p

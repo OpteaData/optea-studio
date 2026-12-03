@@ -53,7 +53,13 @@ Plain bars or tables on a gradient read as a slide, not a reel: viewers scroll p
 4. **Rhythm** — a title per beat (`K.beats`), `"punch": true` and 3–4 `"hits"` in script.json with the same list in
    the page (`K.impacts`), numbers that count (`K.countUp`), something moving in every frame.
 5. **Honesty** — `console.assert` every figure against the data, a source line, rates when volumes differ.
-6. **Close** — a two-option question to the audience, then the end card.
+6. **Clean craft** — never use emoji glyphs inside `reel.html` (Linux headless renders tofu/monochrome outlines; use
+   `K.icon` or SVG shapes). When showing real app/site captures in phones, keep callout tags sparse (2–3 max) and clean
+   so the frame never feels visually crowded.
+7. **Close** — a two-option question to the audience, then the end card. On paid ads, keep a slim domain pill near
+   `y ≈ 1200` with a downward arrow (`↓`) pointing to the platform's clickable link bar below, and write an ad-copy
+   file (e.g. `anuncio.txt` with upload steps + UTM URL) instead of `caption.txt` so `studio build` never queues a paid
+   ad into the organic `STUDIO_READY_DIR`.
 
 If the workspace lists reference reels (private/CLAUDE.md), copy the closest one and adapt it: faster and keeps the
 level. Look at the stills like a viewer: a frame with nothing moving or a face cut by the edge is a bug.

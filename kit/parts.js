@@ -118,5 +118,51 @@
   };
   // count up from a to b over progress p, formatted with a decimal comma when digits > 0
   const countUp = (a, b, p, digits = 0) => lerp(a, b, ease(p)).toFixed(digits).replace(".", ",");
-  Object.assign(K, { blinkAt, talkAt, breathe, impacts, applyImpacts, beats, runner, tvSet, countUp });
+  // A generic cartoon person (invented, nobody's likeness): head and shoulders around (0, 0), same frame as a faces
+  // library bust (draw it in an <svg viewBox="-220 -220 440 760">). Animate with mood -1..1, mouth 0..1, blink 0..1,
+  // look -1..1. style: short | long | bun | curly | bald. tired: eye bags. Props (phone, mug) are drawn by the reel.
+  const character = (o = {}) => {
+    o = { skin: "#F1C9AE", hair: "#3A2516", style: "short", outfit: "#2F74E3", shirt: "#F5F7FB", tie: null, glasses: false,
+          tired: 0, mood: 0.3, mouth: 0, blink: 0, look: 0, sw: 6, ink: "#0B1B33", ...o };
+    const I = o.ink, W = o.sw, P = (d, f, x = "") => `<path d="${d}" fill="${f}" stroke="${I}" stroke-width="${W}" stroke-linejoin="round" stroke-linecap="round" ${x}/>`;
+    const shade = (hex, k) => { const n = parseInt(hex.slice(1), 16), c = (v) => Math.max(0, Math.min(255, Math.round(v * k))); return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`; };
+    let s = "";
+    if (o.style === "long") s += P("M-104 -40 C-118 -150 118 -150 104 -40 L118 150 C60 175 -60 175 -118 150 Z", o.hair);
+    // body
+    s += P("M-170 430 C-170 260 -120 178 -46 150 L46 150 C120 178 170 260 170 430 Z", o.outfit);
+    s += P("M-46 150 L0 222 L46 150 Z", o.shirt);
+    if (o.tie) s += P("M0 176 L-14 196 L0 300 L14 196 Z", o.tie);
+    s += P("M-34 92 L-34 158 L34 158 L34 92 Z", o.skin);
+    // head
+    s += [-1, 1].map((k) => `<ellipse cx="${k * 96}" cy="-8" rx="17" ry="25" fill="${o.skin}" stroke="${I}" stroke-width="${W}"/>`).join("");
+    s += `<ellipse cx="0" cy="-20" rx="96" ry="112" fill="${o.skin}" stroke="${I}" stroke-width="${W}"/>`;
+    if (o.mood > 0.4) s += [-1, 1].map((k) => `<ellipse cx="${k * 56}" cy="34" rx="18" ry="10" fill="#F08F8F" opacity="${0.35 * o.mood}"/>`).join("");
+    // hair (front)
+    const H = o.hair;
+    if (o.style === "short") s += P("M-98 -34 C-108 -150 -30 -168 14 -160 C86 -154 112 -110 98 -34 C92 -78 64 -104 26 -100 C-14 -96 -58 -112 -98 -34 Z", H);
+    if (o.style === "long") s += P("M-102 -24 C-114 -176 114 -176 102 -24 C84 -84 44 -106 0 -102 C-44 -106 -84 -84 -102 -24 Z", H);
+    if (o.style === "bun") s += `<circle cx="0" cy="-158" r="40" fill="${H}" stroke="${I}" stroke-width="${W}"/>` + P("M-98 -26 C-106 -166 106 -166 98 -26 C76 -84 36 -102 0 -102 C-36 -102 -76 -84 -98 -26 Z", H);
+    if (o.style === "curly") { const pts = [[-92, -40], [-96, -84], [-76, -120], [-44, -142], [-6, -150], [32, -146], [66, -128], [88, -96], [94, -54]];
+      s += pts.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="34" fill="${H}" stroke="${I}" stroke-width="${W}"/>`).join("") + `<ellipse cx="0" cy="-104" rx="70" ry="40" fill="${H}"/>`; }
+    if (o.style === "bald") s += [-1, 1].map((k) => P(`M${k * 98} -10 C${k * 104} -50 ${k * 92} -74 ${k * 76} -86 C${k * 80} -60 ${k * 82} -36 ${k * 98} -10 Z`, H)).join("");
+    // eyes, bags, brows
+    const ey = -16, r = Math.max(1 - 0.92 * o.blink, 0.08);
+    s += [-1, 1].map((k) => {
+      const x = k * 36;
+      const bag = o.tired ? `<path d="M${x - 16} ${ey + 20} q16 ${10 + 6 * o.tired} 32 0" fill="none" stroke="${shade(o.skin, 0.72)}" stroke-width="${4 + 3 * o.tired}" stroke-linecap="round"/>` : "";
+      const eye = r < 0.2 ? `<path d="M${x - 15} ${ey} q15 ${o.mood > 0.4 ? -8 : 6} 30 0" fill="none" stroke="${I}" stroke-width="${W}" stroke-linecap="round"/>`
+        : `<ellipse cx="${x}" cy="${ey}" rx="16" ry="${15 * r}" fill="#fff" stroke="${I}" stroke-width="${W * 0.7}"/><circle cx="${x + o.look * 6}" cy="${ey + 1}" r="${7 * Math.min(1, r * 1.4)}" fill="${I}"/>`;
+      const lift = o.mood < 0 ? -o.mood * 10 : 0, up = o.mood > 0.5 ? 6 : 0;
+      const brow = `<path d="M${x - 18} ${ey - 30 - up + (k < 0 ? 0 : -lift)} L${x + 18} ${ey - 30 - up + (k < 0 ? -lift : 0)}" stroke="${shade(H, 0.9)}" stroke-width="${W * 1.4}" stroke-linecap="round"/>`;
+      return bag + eye + brow;
+    }).join("");
+    if (o.glasses) s += [-1, 1].map((k) => `<rect x="${k * 36 - 26}" y="${ey - 20}" width="52" height="40" rx="14" fill="none" stroke="${I}" stroke-width="${W * 0.8}"/>`).join("") + `<path d="M-10 ${ey - 4} q10 -8 20 0" fill="none" stroke="${I}" stroke-width="${W * 0.8}"/>`;
+    // nose, mouth
+    s += `<path d="M2 0 q-12 26 4 30" fill="none" stroke="${shade(o.skin, 0.7)}" stroke-width="${W * 0.8}" stroke-linecap="round"/>`;
+    const m = Math.max(0, Math.min(1, o.mouth)), md = o.mood, y = 58;
+    if (m > 0.12) s += `<path d="M-26 ${y - 4 * md} Q0 ${y + 4 + 26 * m + 6 * md} 26 ${y - 4 * md} Q0 ${y + 6 * md - 6} -26 ${y - 4 * md} Z" fill="#7A2430" stroke="${I}" stroke-width="${W * 0.8}" stroke-linejoin="round"/>`;
+    else s += `<path d="M-26 ${y - 6 * md} Q0 ${y + 14 * md} 26 ${y - 6 * md}" fill="none" stroke="${I}" stroke-width="${W * 0.9}" stroke-linecap="round"/>`;
+    return s;
+  };
+  Object.assign(K, { blinkAt, talkAt, breathe, impacts, applyImpacts, beats, runner, tvSet, countUp, character });
 })();
