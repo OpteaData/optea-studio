@@ -96,3 +96,80 @@ def accounts() -> list[dict]:
     res = _call("GET", f"{base}/me/accounts", {"fields": "name,instagram_business_account{id,username}"}, token)
     return [{"page": p.get("name"), "ig_user_id": (p.get("instagram_business_account") or {}).get("id"),
              "username": (p.get("instagram_business_account") or {}).get("username")} for p in res.get("data", [])]
+
+
+def _norm_first(text: str) -> str:
+    line = (text or "").strip().splitlines()[0] if (text or "").strip() else ""
+    return " ".join(line.lower().split())[:72]
+
+
+def sync() -> dict:
+    """Reconcile Instagram Reels with ledger.jsonl and the local queue (backfills urls/ids, moves manual uploads)."""
+    from studio import agenda
+    user, token, base, _ = _settings()
+    ig_reels = [m for m in _media(base, user, token) if m.get("media_product_type") == "REELS"]
+    rows = agenda.ledger()
+    items = agenda.load()
+
+    # Build caption -> reel name map from PUBLISHED, SCHEDULED, READY, and default project's reels/
+    cap_map: dict[str, str] = {}
+    for folder in (config.PUBLISHED, config.SCHEDULED, config.READY):
+        if folder.exists():
+            for txt in folder.glob("*.txt"):
+                key = _norm_first(txt.read_text(errors="replace"))
+                if key:
+                    cap_map.setdefault(key, agenda.strip_date(txt.stem))
+    dp = config.default_project()
+    if dp and (dp / "reels").is_dir():
+        for d in (dp / "reels").iterdir():
+            cap = d / "caption.txt"
+            if d.is_dir() and cap.exists():
+                key = _norm_first(cap.read_text(errors="replace"))
+                if key:
+                    cap_map.setdefault(key, d.name)
+
+    by_id = {str(r["media_id"]): r for r in rows if r.get("media_id")}
+    by_url = {str(r["url"]).rstrip("/"): r for r in rows if r.get("url")}
+    by_reel = {r["reel"]: r for r in rows if r.get("reel")}
+
+    updated, moved, unmatched = 0, 0, []
+    for m in ig_reels:
+        mid = str(m["id"])
+        url = (m.get("permalink") or "").rstrip("/") or None
+        ts = m.get("timestamp")
+        key = _norm_first(m.get("caption") or "")
+        row = by_id.get(mid) or (by_url.get(url) if url else None)
+        reel = row["reel"] if row else cap_map.get(key)
+        if not row and reel and reel in by_reel:
+            row = by_reel[reel]
+        if row:
+            changed = False
+            if not row.get("media_id"):
+                row["media_id"] = mid; changed = True
+            if url and not row.get("url"):
+                row["url"] = url; changed = True
+            if ts and not row.get("published_at"):
+                row["published_at"] = ts; changed = True
+            if changed:
+                updated += 1
+        elif reel:
+            # Found a local reel (e.g. still in queue) that was uploaded manually
+            for src in (config.SCHEDULED, config.READY):
+                if agenda.find_media(src, reel, ".mp4"):
+                    agenda._place(reel, src, config.PUBLISHED, prefix="")
+                    break
+            items = [x for x in items if x["reel"] != reel]
+            new_row = {"reel": reel, "file": f"{reel}.mp4", "method": "manual", "media_id": mid,
+                       "url": url, "published_at": ts}
+            rows.append(new_row); by_reel[reel] = new_row; moved += 1
+        else:
+            unmatched.append((ts or "", key))
+
+    agenda.save_ledger(rows)
+    agenda.save(items)
+    print(f"synced {len(ig_reels)} Instagram reels: {updated} ledger rows enriched, {moved} moved from queue to published")
+    if unmatched:
+        print(f"unmatched on Instagram ({len(unmatched)}):")
+        for ts, key in unmatched[:10]:
+            print(f"  {ts[:16]:16}  {key}")
+    return {"total": len(ig_reels), "updated": updated, "moved": moved, "unmatched": len(unmatched)}

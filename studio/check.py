@@ -11,7 +11,10 @@ import soundfile as sf
 from faster_whisper import WhisperModel
 d = sys.argv[1].rstrip("/")
 subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{d}/vo_raw.wav", "-ar", "16000", "-ac", "1", f"{d}/_asr.wav"], check=True)
-audio, _ = sf.read(f"{d}/_asr.wav", dtype="float32")
+try:
+    audio, _ = sf.read(f"{d}/_asr.wav", dtype="float32")
+finally:
+    Path(f"{d}/_asr.wav").unlink(missing_ok=True)
 m = WhisperModel(env("STUDIO_WHISPER_MODEL", "small"), device="cpu", compute_type="int8")
 segs, _ = m.transcribe(audio, language=LANGUAGE, word_timestamps=True, beam_size=5)
 tail = []

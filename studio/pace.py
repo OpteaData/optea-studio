@@ -27,7 +27,11 @@ wav = np.concatenate(parts)
 total = raw["duration"] + shift
 if tempo != 1:
     sf.write(f"{d}/_paced.wav", wav, sr, subtype="PCM_16")
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{d}/_paced.wav", "-af", f"atempo={tempo}", f"{d}/vo.wav"], check=True)
+    try:
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", f"{d}/_paced.wav", "-af", f"atempo={tempo}", f"{d}/vo.wav"], check=True)
+    finally:
+        if os.path.exists(f"{d}/_paced.wav"):
+            os.remove(f"{d}/_paced.wav")
     for c in out: c["start"], c["end"] = round(c["start"] / tempo, 3), round(c["end"] / tempo, 3)
     total /= tempo
 else:

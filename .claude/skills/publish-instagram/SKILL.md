@@ -6,22 +6,24 @@ description: Schedule and publish finished reels to Instagram through the offici
 # Schedule and publish to Instagram
 
 Instagram's API publishes immediately; it has no "publish at" parameter. optea-studio keeps its own agenda and a
-timer publishes each video when its slot comes. Folders: ready (`STUDIO_READY_DIR`) → scheduled
-(`STUDIO_SCHEDULED_DIR`, with `agenda.json` and `agenda.log`) → published (`STUDIO_PUBLISHED_DIR`, with
-`ledger.jsonl`). With `STUDIO_PROJECT` set, commands take just `<reel>`.
+timer publishes each video when its slot comes. Folders: unified queue (`STUDIO_READY_DIR` / `STUDIO_SCHEDULED_DIR`,
+with `YYYY-MM-DD_<reel>.mp4` for scheduled items, `agenda.json`, `agenda.log`) → published (`STUDIO_PUBLISHED_DIR`,
+with `ledger.jsonl` and `discarded.jsonl`). With `STUDIO_PROJECT` set, commands take just `<reel>`.
 
 ## The agenda (the normal way)
 
-1. Only final videos reach "ready": a build with the real voice and a valid caption (`bin/studio caption <reel>`).
+1. Only final videos enter the queue: a build with the real voice and a valid caption (`bin/studio caption <reel>`).
 2. `bin/studio schedule` — every ready video gets the next free day, `STUDIO_PER_DAY` a day, at a pseudo-random
    minute inside `STUDIO_WINDOW` (`STUDIO_TZ`). Named reels: `bin/studio schedule 25 26`; from a date: `--from`.
    Scheduling is publishing on a timer: do it when the user's workflow says so (a pipeline skill that schedules by
-   design, or the user's word), and always show `bin/studio agenda` afterwards.
-3. Change it: `bin/studio unschedule <reel>` (back to ready), `bin/studio move <reel> <YYYY-MM-DD> [HH:MM]`.
+   design, or the user's word), and always show `bin/studio status` afterwards.
+3. Change it: `bin/studio hold <reel>` (pause, back to ready without a slot), `bin/studio move <reel> <YYYY-MM-DD> [HH:MM]`,
+   `bin/studio drop <reel> [--reason ...]` (discard so it will not be published).
 4. The timer (`scripts/install-timer.sh`, a systemd user timer) runs `bin/studio due` every 5 minutes in the window:
    one publish attempt per run, three attempts per video, a desktop notification on success or final failure.
    A slot missed because the machine was off or the token was not set moves to the next free day — never late.
-   Check it: `systemctl --user list-timers optea-studio-due.timer`, `bin/studio agenda`, `agenda.log`.
+   Check it: `systemctl --user list-timers optea-studio-due.timer`, `bin/studio status`, `agenda.log`.
+5. Reconcile manual uploads: `bin/studio sync` matches Instagram Reels against `ledger.jsonl` and the queue.
 
 ## Publish one now
 

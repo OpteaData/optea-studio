@@ -74,6 +74,7 @@ workspace (`private/CLAUDE.md`), not here.
 21. **Characters and a world beat charts.** The reels with illustrated people inside a metaphor (a race, a stage,
     a wall that blows up) were received far better than clean bar charts on a gradient; a batch made in the "sober"
     style was rejected as a step back. Default to the rich style; charts are a scene inside the world, not the reel.
-22. **Payoff first.** Open on the end state (who is ahead now), then rewind to tell how it got there: the first
-    frame already answers "why should I watch".
+22. **Payoff first — and already visible on frame 0.** Open on the end state (who is ahead now), then rewind to tell how
+    it got there: the first frame already answers "why should I watch". Platforms also take `t = 0.00 s` as the default
+    video thumbnail: if titles fade in at `0.05 s`, ad previews show a blank background card until a manual thumbnail is set.
 23. **Copy the best reel that fits, then adapt.** Starting from a blank page drifts back to the simplest layout.

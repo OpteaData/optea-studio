@@ -7,17 +7,22 @@
   pace <project> <reel>                   re-apply pauses/tempo from script.json (no API call)
   check <project> <reel>                  Whisper transcript of the take, low-confidence words, closing words
   stills <project> <reel> <s,s,…>         stills at those seconds + contact sheet (reels/<reel>/sheet.jpg)
-  build <project> <reel> [variant]        frames -> soundtrack -> out/<reel>.mp4 (one build at a time)
+  build <project> <reel> [variant]        frames -> soundtrack -> MP4 (cleans frames/mix.wav; --keep-frames to keep)
   serve <project> [port]                  preview pages in a browser (loops in real time)
-  caption <project> <reel>                validate reels/<reel>/caption.txt; with a final MP4 the reel is "ready"
+  caption <project> <reel>                validate reels/<reel>/caption.txt; with a final MP4 the reel enters the queue
   publish <project> <reel> [--yes]        publish to Instagram now (dry run without --yes)
-  record <project> <reel> [--url URL]     log a reel uploaded by hand (copy to STUDIO_PUBLISHED_DIR + ledger.jsonl)
+  record <project> <reel> [--url URL]     log a reel uploaded by hand (move to STUDIO_PUBLISHED_DIR + ledger.jsonl)
 
-  agenda                                  ready / scheduled / last published videos
+  status                                  unified view: queue, paused, published, disk residuals
+  agenda                                  alias of status
   schedule [reel …] [--from YYYY-MM-DD]   give ready videos the next free slots (STUDIO_WINDOW, STUDIO_PER_DAY)
-  unschedule <reel>                       back to ready
+  hold <reel>                             pause a scheduled video (alias: unschedule)
+  unschedule <reel>                       back to ready/paused
   move <reel> <YYYY-MM-DD> [HH:MM]        change one slot
+  drop <reel> [--reason TEXT]             discard a video from the queue (will not be published)
   due [--dry]                             publish what is due now (the timer runs this; scripts/install-timer.sh)
+  sync                                    reconcile Instagram reels with ledger.jsonl and the local queue
+  clean [--all] [--dry]                   remove residual frames/, mix.wav, temp wavs, drafts and duplicate out/*.mp4
   metrics                                 Instagram insights of the account's reels -> metrics.csv
   meta-accounts                           the Instagram account ids a Facebook-Login token can reach
   limit                                   Instagram API publishing quota used in the last 24 h
@@ -132,7 +137,8 @@ def cmd_serve(args):
 
 
 def cmd_build(args):
-    p, d, rest = project_reel(args)
+    keep_frames = "--keep-frames" in args
+    p, d, rest = project_reel([a for a in args if a != "--keep-frames"])
     variant = rest[0] if rest else "0"
     vo = json.loads((d / "vo.json").read_text()) if (d / "vo.json").exists() else None
     if vo is None:
@@ -150,18 +156,24 @@ def cmd_build(args):
                           capture_output=True, text=True).stderr
     lines = [ln.strip() for ln in loud.splitlines() if ln.strip().startswith("I:")]
     print("integrated loudness", lines[-1] if lines else "?")
+    if not keep_frames:
+        shutil.rmtree(d / "frames", ignore_errors=True)
+        (d / "mix.wav").unlink(missing_ok=True)
     if vo.get("draft"):
         print("NOTE: draft voice (silent, estimated timings). Run `studio tts` for the real take before delivering.")
-    print("->", out)
-    if not vo.get("draft"):
-        _ready(p, d)
+        print("->", out)
+    else:
+        r = _ready(p, d)
+        if not r:
+            print("->", out)
 
 
 def _ready(p: Path, d: Path):
     from studio import agenda
-    r = agenda.mark_ready(p, d)
+    r = agenda.mark_ready(p, d, move=True)
     if r:
-        print(f"ready -> {r}")
+        print(f"queue -> {r}")
+    return r
 
 
 def _caption(d: Path) -> str:
@@ -185,10 +197,13 @@ def cmd_caption(args):
 
 
 def _out_mp4(p: Path, d: Path) -> Path:
-    mp4 = p / "out" / f"{d.name}.mp4"
-    if not mp4.exists():
-        raise SystemExit(f"no final MP4 at {mp4} (a -draft.mp4 is never published)")
-    return mp4
+    from studio import agenda
+    for cand in (p / "out" / f"{d.name}.mp4",
+                 agenda.find_media(config.SCHEDULED, d.name, ".mp4"),
+                 agenda.find_media(config.READY, d.name, ".mp4")):
+        if cand and cand.exists():
+            return cand
+    raise SystemExit(f"no final MP4 for {d.name} in {p / 'out'} or queue (a -draft.mp4 is never published)")
 
 
 def _ledger(row: dict):
@@ -199,7 +214,9 @@ def _ledger(row: dict):
 
 def _copy_published(p: Path, d: Path, mp4: Path, caption: str):
     config.PUBLISHED.mkdir(parents=True, exist_ok=True)
-    shutil.copy(mp4, config.PUBLISHED / mp4.name)
+    dst = config.PUBLISHED / f"{d.name}.mp4"
+    if mp4.resolve() != dst.resolve():
+        shutil.copy(mp4, dst)
     (config.PUBLISHED / f"{d.name}.txt").write_text(caption + "\n")
 
 
@@ -231,7 +248,9 @@ def _leave_queue(reel: str):
         agenda.save(items)
     for folder in (config.READY, config.SCHEDULED):
         for ext in (".mp4", ".txt"):
-            (folder / f"{reel}{ext}").unlink(missing_ok=True)
+            f = agenda.find_media(folder, reel, ext)
+            if f:
+                f.unlink(missing_ok=True)
 
 
 def cmd_record(args):
@@ -251,9 +270,36 @@ def cmd_limit(args):
     print(json.dumps(publish.limit(), indent=1))
 
 
-def cmd_agenda(args):
+def _residual_bytes(project: Path) -> int:
+    total = 0
+    rdir = project / "reels"
+    if rdir.is_dir():
+        for d in rdir.iterdir():
+            if not d.is_dir():
+                continue
+            for sub in ("frames", "stills"):
+                p = d / sub
+                if p.is_dir():
+                    total += sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+            for name in ("mix.wav", "_asr.wav", "_paced.wav"):
+                f = d / name
+                if f.is_file():
+                    total += f.stat().st_size
+    return total
+
+
+def cmd_status(args):
     from studio import agenda
     agenda.show()
+    dp = config.default_project()
+    if dp:
+        res_mb = _residual_bytes(dp) / 1e6
+        if res_mb >= 5:
+            print(f"\ndisk residuals in {dp.name}: {res_mb:.0f} MB (run `bin/studio clean` to free)")
+
+
+def cmd_agenda(args):
+    cmd_status(args)
 
 
 def cmd_schedule(args):
@@ -265,11 +311,91 @@ def cmd_schedule(args):
     agenda.show()
 
 
-def cmd_unschedule(args):
+def cmd_hold(args):
     from studio import agenda
     if not args:
         raise SystemExit("needs <reel>")
     agenda.unschedule(args[0])
+
+
+def cmd_unschedule(args):
+    cmd_hold(args)
+
+
+def cmd_drop(args):
+    from studio import agenda
+    reason = args[args.index("--reason") + 1] if "--reason" in args else ""
+    rest = [a for i, a in enumerate(args) if a != "--reason" and (i == 0 or args[i - 1] != "--reason")]
+    if not rest:
+        raise SystemExit("needs <reel> [--reason TEXT]")
+    agenda.drop(rest[0], reason)
+
+
+def cmd_sync(args):
+    from studio import metrics
+    metrics.sync()
+
+
+def _clean_project(project: Path, include_wavs: bool, dry: bool) -> int:
+    from studio import agenda
+    freed = 0
+    pub_set = {r.get("reel") for r in agenda.ledger()}
+    rdir = project / "reels"
+    if rdir.is_dir():
+        for d in sorted(rdir.iterdir()):
+            if not d.is_dir():
+                continue
+            for sub in ("frames", "stills"):
+                p = d / sub
+                if p.is_dir():
+                    freed += sum(f.stat().st_size for f in p.rglob("*") if f.is_file())
+                    if not dry:
+                        shutil.rmtree(p, ignore_errors=True)
+            files = ["mix.wav", "_asr.wav", "_paced.wav"]
+            if include_wavs and (d.name in pub_set or project != config.default_project()):
+                files += ["vo_raw.wav", "vo.wav"]
+            for name in files:
+                f = d / name
+                if f.is_file():
+                    freed += f.stat().st_size
+                    if not dry:
+                        f.unlink(missing_ok=True)
+    odir = project / "out"
+    if odir.is_dir():
+        for mp4 in sorted(odir.glob("*.mp4")):
+            is_draft = mp4.stem.endswith("-draft")
+            in_queue_or_pub = (
+                (config.PUBLISHED / mp4.name).exists()
+                or bool(agenda.find_media(config.SCHEDULED, mp4.stem, ".mp4"))
+                or bool(agenda.find_media(config.READY, mp4.stem, ".mp4"))
+            )
+            if is_draft or in_queue_or_pub:
+                freed += mp4.stat().st_size
+                if not dry:
+                    mp4.unlink(missing_ok=True)
+    return freed
+
+
+def cmd_clean(args):
+    all_flag, dry = "--all" in args, "--dry" in args
+    projects = []
+    if all_flag:
+        for rdir in sorted(config.PROJECTS.rglob("reels")):
+            if rdir.is_dir():
+                projects.append(rdir.parent)
+    else:
+        dp = config.default_project()
+        if dp:
+            projects.append(dp)
+    if not projects:
+        raise SystemExit("no project found to clean")
+    total = 0
+    for proj in projects:
+        freed = _clean_project(proj, include_wavs=all_flag, dry=dry)
+        total += freed
+        if freed:
+            print(f"  {'would free' if dry else 'freed':10} {freed / 1e6:7.1f} MB  {proj.relative_to(ROOT) if proj.is_relative_to(ROOT) else proj}")
+    print(f"total {'would free' if dry else 'freed'}: {total / 1e6:.1f} MB")
 
 
 def cmd_move(args):
